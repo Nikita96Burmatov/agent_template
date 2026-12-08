@@ -1,0 +1,8 @@
+# Codex Frontend Harness v6.1
+Основа: приложенный v6.0 и ранее созданное v6.0 DevOps Extension. 49 глобальных, 30 ролевых навыков (12 для DevOps), 6 субагентов. Стек frontend не изменён. Jenkins, GitLab CI, Docker, Helm, K8s, Terraform, Istio, NGINX, HashiCorp Vault, Ansible. NGINX edge теперь должен проектироваться и доставляться через Ansible.
+
+Установка нового проекта: `bash scripts/bootstrap.sh /path/to/project --create --apply`. Проверка: `python3 harness/verify-harness.py`. Для существующего проекта сравнить и объединить изменённые файлы вручную: bootstrap не перезаписывает существующие файлы.
+
+Промпт: «Создай приложение по harness/prompts/INIT_PROJECT.md. Используй v6.1. При инфраструктурных задачах делегируй DevOps Agent, прочитай STACK.md и ROUTING.md в harness/devops, подготовь Jenkins/GitLab CI, Helm/K8s, Terraform, Istio и Vault по согласованным требованиям. Для NGINX используй Ansible роль с установкой, upstream двух кластеров, TLS/SNI, доставкой и ротацией сертификатов, nginx -t и handlers. Не выполняй удалённые изменения или операции с реальными секретами без отдельного разрешения».
+
+Справочный пример: `template/harness/devops/examples/ansible/README.md`. Неактивный пример для выделенного Debian/Ubuntu edge; другие платформы требуют адаптации. Прежние примеры CI ориентированы на демонстрационное Python-приложение, адаптировать к Next.js. Новые команды инфраструктурных проверок не добавлены в глобальный allowlist движка, согласовывать отдельно. В Native режиме использовать разрешённые локальные проверки. Живые Codex/Ansible/NGINX/Vault проверки требуют целевого окружения.

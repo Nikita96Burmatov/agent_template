@@ -1,0 +1,7 @@
+---
+all:
+  children:
+    nginx_edge:
+      hosts:
+        edge-a.example.invalid:
+        edge-b.example.invalid:

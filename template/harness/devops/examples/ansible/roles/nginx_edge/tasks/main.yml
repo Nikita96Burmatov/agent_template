@@ -1,0 +1,168 @@
+---
+- name: Require explicit operator approval and dedicated supported host
+  ansible.builtin.assert:
+    that:
+      - nginx_edge_apply_approved | bool
+      - nginx_edge_dedicated | bool
+      - ansible_facts.os_family == 'Debian'
+      - ansible_facts.service_mgr == 'systemd'
+      - nginx_edge_mode in ['active-active', 'active-passive']
+      - nginx_edge_hostname is match('^[A-Za-z0-9][A-Za-z0-9.-]*$')
+      - not nginx_edge_hostname.endswith('.invalid')
+      - nginx_edge_tls_release is match('^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
+      - nginx_edge_upstreams | length == 2
+      - nginx_edge_upstreams[0].host != nginx_edge_upstreams[1].host
+      - nginx_edge_worker_user is match('^[A-Za-z_][A-Za-z0-9_-]*$')
+      - nginx_edge_tls_min_valid_seconds | int > 0
+    fail_msg: Review inventory, dedicated edge ownership, certificate sources and approval.
+- name: Validate upstream input before rendering
+  ansible.builtin.assert:
+    that:
+      - item.host is match('^[A-Za-z0-9][A-Za-z0-9.-]*$')
+      - not item.host.endswith('.invalid')
+      - item.port is integer
+      - item.port >= 1 and item.port <= 65535
+      - item.weight is integer
+      - item.weight >= 1 and item.weight <= 100
+  loop: "{{ nginx_edge_upstreams }}"
+- name: Check mode is input-only; do not simulate certificate activation
+  ansible.builtin.debug:
+    msg: Check mode validates inputs only; package, certificate, nginx and service checks are NOT_RUN.
+  when: ansible_check_mode
+- name: Install and activate reviewed release
+  when: not ansible_check_mode
+  block:
+    - name: Check controller TLS sources before changing host
+      ansible.builtin.stat:
+        path: "{{ item.src }}"
+        follow: false
+        get_checksum: true
+        checksum_algorithm: sha256
+      loop: "{{ nginx_edge_tls_files }}"
+      register: nginx_edge_controller_files
+      delegate_to: localhost
+      become: false
+      no_log: true
+    - name: Require regular protected source files
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.isreg
+          - not item.stat.islnk
+          - item.item.src.startswith('/')
+          - item.item.name != 'privkey.pem' or item.stat.mode in ['0400', '0600']
+      loop: "{{ nginx_edge_controller_files.results }}"
+      no_log: true
+    - name: Install packages without package-triggered service start
+      ansible.builtin.apt:
+        name: "{{ nginx_edge_packages }}"
+        state: present
+        policy_rc_d: 101
+    - name: Create protected release directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+      loop:
+        - /etc/nginx/tls
+        - /etc/nginx/tls/releases
+        - "{{ nginx_edge_release_dir }}"
+    - name: Inspect existing release files before delivery
+      ansible.builtin.stat:
+        path: "{{ nginx_edge_release_dir }}/{{ item.item.name }}"
+        follow: false
+        checksum_algorithm: sha256
+      loop: "{{ nginx_edge_controller_files.results }}"
+      register: nginx_edge_remote_files
+      no_log: true
+    - name: Reject mutation of an existing release
+      ansible.builtin.assert:
+        that:
+          - not item.stat.exists or (item.stat.isreg and not item.stat.islnk and item.stat.checksum == item.item.stat.checksum)
+        fail_msg: Existing release differs; use a new release ID.
+      loop: "{{ nginx_edge_remote_files.results }}"
+      no_log: true
+    - name: Deliver immutable TLS files
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ nginx_edge_release_dir }}/{{ item.name }}"
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+        force: false
+        follow: false
+      loop: "{{ nginx_edge_tls_files }}"
+      no_log: true
+      diff: false
+    - name: Verify delivered files and permissions
+      ansible.builtin.stat:
+        path: "{{ nginx_edge_release_dir }}/{{ item.item.name }}"
+        follow: false
+        checksum_algorithm: sha256
+      loop: "{{ nginx_edge_controller_files.results }}"
+      register: nginx_edge_delivered_files
+      no_log: true
+    - name: Confirm delivery integrity
+      ansible.builtin.assert:
+        that:
+          - item.stat.isreg
+          - not item.stat.islnk
+          - item.stat.checksum == item.item.stat.checksum
+          - item.stat.mode == item.item.item.mode
+          - item.stat.uid == 0 and item.stat.gid == 0
+      loop: "{{ nginx_edge_delivered_files.results }}"
+      no_log: true
+    - name: Check leaf certificate minimum remaining validity
+      ansible.builtin.command:
+        argv: [openssl, x509, -in, "{{ nginx_edge_release_dir }}/fullchain.pem", -checkend, "{{ nginx_edge_tls_min_valid_seconds | string }}", -noout]
+      changed_when: false
+    - name: Check leaf certificate hostname
+      ansible.builtin.command:
+        argv: [openssl, x509, -in, "{{ nginx_edge_release_dir }}/fullchain.pem", -checkhost, "{{ nginx_edge_hostname }}", -noout]
+      register: nginx_edge_hostname_check
+      changed_when: false
+      failed_when: nginx_edge_hostname_check.rc != 0 or 'does match certificate' not in nginx_edge_hostname_check.stdout
+    - name: Extract public key from leaf certificate
+      ansible.builtin.command:
+        argv: [openssl, x509, -in, "{{ nginx_edge_release_dir }}/fullchain.pem", -pubkey, -noout]
+      register: nginx_edge_cert_pub
+      changed_when: false
+      no_log: true
+    - name: Extract public key from private key without prompting
+      ansible.builtin.command:
+        argv: [openssl, pkey, -in, "{{ nginx_edge_release_dir }}/privkey.pem", -passin, 'pass:', -pubout]
+      register: nginx_edge_key_pub
+      changed_when: false
+      no_log: true
+    - name: Verify certificate and key match
+      ansible.builtin.assert:
+        that: nginx_edge_cert_pub.stdout == nginx_edge_key_pub.stdout
+      no_log: true
+    - name: Activate complete dedicated configuration only after candidate validation
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: '0644'
+        backup: true
+        validate: /usr/sbin/nginx -t -c %s
+      notify: Reload validated nginx
+    - name: Validate active config before starting service
+      ansible.builtin.command:
+        argv: [/usr/sbin/nginx, -t]
+      changed_when: false
+    - name: Ensure nginx service enabled and running
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+        state: started
+    - name: Apply reload before advancing to next edge
+      ansible.builtin.meta: flush_handlers
+  vars:
+    nginx_edge_tls_files:
+      - {src: "{{ nginx_edge_tls_fullchain_src }}", name: fullchain.pem, mode: '0644'}
+      - {src: "{{ nginx_edge_tls_key_src }}", name: privkey.pem, mode: '0600'}
+      - {src: "{{ nginx_edge_upstream_ca_src }}", name: upstream-ca.pem, mode: '0644'}

@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "required": [
+    "environment",
+    "replicas",
+    "image",
+    "resources",
+    "istio"
+  ],
+  "properties": {
+    "environment": {
+      "enum": [
+        "dev",
+        "stage",
+        "prod"
+      ]
+    },
+    "replicas": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "repository",
+        "tag",
+        "digest",
+        "pullPolicy"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^(|sha256:[a-f0-9]{64})$"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "Never",
+            "IfNotPresent"
+          ]
+        }
+      }
+    },
+    "resources": {
+      "type": "object"
+    },
+    "istio": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "host",
+        "gatewaySelector",
+        "tlsCredentialName",
+        "strictMtls"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string"
+        },
+        "gatewaySelector": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "tlsCredentialName": {
+          "type": "string"
+        },
+        "strictMtls": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

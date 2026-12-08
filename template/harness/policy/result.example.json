@@ -1,0 +1,24 @@
+{
+  "task_id": "dev-001",
+  "agent": "developer",
+  "status": "PASS",
+  "changed_files": [
+    "src/example.ts"
+  ],
+  "applied_skills": [
+    "role-developer-implementation"
+  ],
+  "completed_requirements": [
+    "REQ-001"
+  ],
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "status": "PASS",
+      "evidence": "observe.py check"
+    }
+  ],
+  "findings": [],
+  "blockers": []
+}

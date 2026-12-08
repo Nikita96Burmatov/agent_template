@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "protected_paths": [
+    ".agents",
+    ".codex",
+    "harness"
+  ],
+  "role_write_paths": {
+    "orchestrator": [
+      "src",
+      "app",
+      "public",
+      "tests",
+      "openspec",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      ".gitignore",
+      "next.config.ts",
+      "tsconfig.json",
+      "eslint.config.mjs",
+      "postcss.config.mjs",
+      "playwright.config.ts",
+      ".github",
+      "Dockerfile"
+    ],
+    "specification": [
+      "openspec"
+    ],
+    "architect": [
+      "openspec",
+      "docs"
+    ],
+    "developer": [
+      "src",
+      "app",
+      "public",
+      "package.json",
+      "package-lock.json",
+      "next.config.ts",
+      "tsconfig.json",
+      "eslint.config.mjs",
+      "postcss.config.mjs",
+      "README.md",
+      ".gitignore"
+    ],
+    "testing": [
+      "tests",
+      "e2e",
+      "playwright.config.ts"
+    ],
+    "reviewer": [],
+    "devops": [
+      ".github",
+      ".gitlab-ci.yml",
+      "Dockerfile",
+      "compose.yaml",
+      ".dockerignore",
+      "package.json",
+      "package-lock.json",
+      "Jenkinsfile",
+      "jenkins",
+      "gitlab",
+      "helm",
+      "kubernetes",
+      "terraform",
+      "istio",
+      "nginx",
+      "vault",
+      "docker",
+      "compose",
+      "ansible"
+    ]
+  },
+  "approved_check_commands": {
+    "typecheck": [
+      "npm",
+      "run",
+      "typecheck"
+    ],
+    "lint": [
+      "npm",
+      "run",
+      "lint"
+    ],
+    "test": [
+      "npm",
+      "test"
+    ],
+    "e2e": [
+      "npm",
+      "run",
+      "test:e2e"
+    ],
+    "build": [
+      "npm",
+      "run",
+      "build"
+    ]
+  },
+  "approval_actions": [
+    "implementation",
+    "dependency-change",
+    "spec-change",
+    "archive",
+    "deployment",
+    "destructive-operation"
+  ]
+}

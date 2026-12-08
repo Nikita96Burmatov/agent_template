@@ -1,0 +1,16 @@
+environment: dev
+replicas: 1
+image:
+  repository: devops-demo
+  tag: local
+  digest: ""
+  pullPolicy: IfNotPresent
+resources:
+  requests: {cpu: 50m, memory: 32Mi}
+  limits: {cpu: 250m, memory: 128Mi}
+istio:
+  enabled: false
+  host: ""
+  gatewaySelector: {istio: ingressgateway}
+  tlsCredentialName: ""
+  strictMtls: false

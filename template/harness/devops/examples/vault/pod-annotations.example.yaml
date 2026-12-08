@@ -1,0 +1,9 @@
+# Fragment for Deployment.spec.template (not a standalone resource).
+metadata:
+  annotations:
+    vault.hashicorp.com/agent-inject: "true"
+    vault.hashicorp.com/auth-path: "auth/kubernetes-cluster-a"
+    vault.hashicorp.com/role: "devops-demo-dev"
+    vault.hashicorp.com/agent-inject-secret-runtime: "kv/data/devops-demo/dev/runtime"
+spec:
+  serviceAccountName: devops-demo

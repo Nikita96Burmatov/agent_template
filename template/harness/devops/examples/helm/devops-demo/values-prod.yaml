@@ -1,0 +1,10 @@
+environment: prod
+replicas: 3
+image:
+  repository: registry.example.invalid/platform/devops-demo
+  tag: ""
+istio:
+  enabled: true
+  host: demo.example.invalid
+  tlsCredentialName: demo-prod-tls
+  strictMtls: true

@@ -1,0 +1,27 @@
+{
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "next": "^16.0.0",
+    "overmind": "^28.2.1",
+    "overmind-react": "^29.2.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.1.1",
+    "@playwright/test": "^1.58.0",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "agent-browser": "0.43.0",
+    "eslint": "^10.15.0",
+    "eslint-config-next": "^16.0.0",
+    "postcss": "^8.0.0",
+    "prettier": "^3.0.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.9.3"
+  }
+}

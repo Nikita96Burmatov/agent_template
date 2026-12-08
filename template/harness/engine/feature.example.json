@@ -1,0 +1,174 @@
+{
+  "run_id": "feature-example",
+  "workflow": "feature",
+  "nodes": [
+    {
+      "id": "spec",
+      "depends_on": [],
+      "max_attempts": 2,
+      "timeout_seconds": 600,
+      "required_context": [
+        "AGENTS.md",
+        "harness/STACK_STANDARD.md"
+      ],
+      "task": {
+        "target_agent": "specification",
+        "objective": "Draft the requested change in OpenSpec; do not change canonical specs.",
+        "specification_paths": [],
+        "relevant_shared_skills": [],
+        "relevant_role_skills": [
+          "role-specification-requirements"
+        ],
+        "allowed_paths": [
+          "openspec/changes"
+        ],
+        "constraints": {
+          "required_approvals": [
+            "implementation"
+          ]
+        },
+        "acceptance_criteria": [
+          "Draft the requested change in OpenSpec; do not change canonical specs."
+        ],
+        "required_checks": []
+      }
+    },
+    {
+      "id": "design",
+      "depends_on": [
+        "spec"
+      ],
+      "max_attempts": 2,
+      "timeout_seconds": 600,
+      "required_context": [
+        "AGENTS.md",
+        "harness/STACK_STANDARD.md"
+      ],
+      "task": {
+        "target_agent": "architect",
+        "objective": "Design the approved change in its OpenSpec change directory.",
+        "specification_paths": [],
+        "relevant_shared_skills": [],
+        "relevant_role_skills": [
+          "role-architect-technical-design"
+        ],
+        "allowed_paths": [
+          "openspec/changes"
+        ],
+        "constraints": {
+          "required_approvals": [
+            "implementation"
+          ]
+        },
+        "acceptance_criteria": [
+          "Design the approved change in its OpenSpec change directory."
+        ],
+        "required_checks": []
+      }
+    },
+    {
+      "id": "dev",
+      "depends_on": [
+        "design"
+      ],
+      "max_attempts": 2,
+      "timeout_seconds": 600,
+      "required_context": [
+        "AGENTS.md",
+        "harness/STACK_STANDARD.md"
+      ],
+      "task": {
+        "target_agent": "developer",
+        "objective": "Implement the approved change only within the assigned source directory.",
+        "specification_paths": [],
+        "relevant_shared_skills": [],
+        "relevant_role_skills": [
+          "role-developer-implementation"
+        ],
+        "allowed_paths": [
+          "src"
+        ],
+        "constraints": {
+          "required_approvals": [
+            "implementation"
+          ]
+        },
+        "acceptance_criteria": [
+          "Implement the approved change only within the assigned source directory."
+        ],
+        "required_checks": [
+          "typecheck",
+          "lint"
+        ]
+      }
+    },
+    {
+      "id": "qa",
+      "depends_on": [
+        "dev"
+      ],
+      "max_attempts": 2,
+      "timeout_seconds": 600,
+      "required_context": [
+        "AGENTS.md",
+        "harness/STACK_STANDARD.md"
+      ],
+      "task": {
+        "target_agent": "testing",
+        "objective": "Verify acceptance criteria with relevant tests.",
+        "specification_paths": [],
+        "relevant_shared_skills": [],
+        "relevant_role_skills": [
+          "role-testing-test-design"
+        ],
+        "allowed_paths": [
+          "tests",
+          "e2e"
+        ],
+        "constraints": {
+          "required_approvals": [
+            "implementation"
+          ]
+        },
+        "acceptance_criteria": [
+          "Verify acceptance criteria with relevant tests."
+        ],
+        "required_checks": [
+          "e2e"
+        ]
+      }
+    },
+    {
+      "id": "review",
+      "depends_on": [
+        "qa"
+      ],
+      "max_attempts": 2,
+      "timeout_seconds": 600,
+      "required_context": [
+        "AGENTS.md",
+        "harness/STACK_STANDARD.md"
+      ],
+      "task": {
+        "target_agent": "reviewer",
+        "objective": "Independently review the final stable changes and evidence.",
+        "specification_paths": [],
+        "relevant_shared_skills": [],
+        "relevant_role_skills": [
+          "role-reviewer-code-review"
+        ],
+        "allowed_paths": [],
+        "constraints": {
+          "required_approvals": []
+        },
+        "acceptance_criteria": [
+          "Independently review the final stable changes and evidence."
+        ],
+        "required_checks": [
+          "build"
+        ]
+      }
+    }
+  ],
+  "requirements": {}
+}

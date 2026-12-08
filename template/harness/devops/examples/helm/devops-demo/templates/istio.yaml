@@ -1,0 +1,60 @@
+{{- if .Values.istio.enabled }}
+{{- $host := required "istio.host is required" .Values.istio.host }}
+{{- $name := include "demo.name" . }}
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    {{- toYaml .Values.istio.gatewaySelector | nindent 4 }}
+  servers:
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: {{ required "istio.tlsCredentialName is required" .Values.istio.tlsCredentialName | quote }}
+      hosts: [{{ printf "./%s" $host | quote }}]
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  hosts: [{{ $host | quote }}]
+  gateways: [{{ $name | quote }}]
+  http:
+    - timeout: 15s
+      route:
+        - destination:
+            host: {{ printf "%s.%s.svc.cluster.local" $name .Release.Namespace | quote }}
+            port: {number: 80}
+{{- if .Values.istio.strictMtls }}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "demo.labels" . | nindent 6 }}
+  mtls:
+    mode: STRICT
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  host: {{ printf "%s.%s.svc.cluster.local" $name .Release.Namespace | quote }}
+  trafficPolicy:
+    tls: {mode: ISTIO_MUTUAL}
+{{- end }}
+{{- end }}

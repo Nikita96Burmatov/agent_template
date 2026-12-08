@@ -1,0 +1,43 @@
+# Managed by Ansible. Dedicated edge only.
+user {{ nginx_edge_worker_user }};
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log;
+events { worker_connections 1024; }
+http {
+    include /etc/nginx/mime.types;
+    access_log /var/log/nginx/access.log;
+    upstream cluster_shoulders {
+{% for peer in nginx_edge_upstreams %}
+        server {{ peer.host }}:{{ peer.port }} weight={{ peer.weight }} max_fails=2 fail_timeout=10s{% if nginx_edge_mode == 'active-passive' and loop.index == 2 %} backup{% endif %};
+{% endfor %}
+        keepalive 32;
+    }
+    server {
+        listen 443 ssl;
+        server_name {{ nginx_edge_hostname }};
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_certificate {{ nginx_edge_release_dir }}/fullchain.pem;
+        ssl_certificate_key {{ nginx_edge_release_dir }}/privkey.pem;
+        location / {
+            proxy_pass https://cluster_shoulders;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host {{ nginx_edge_hostname }};
+            proxy_set_header X-Request-ID $request_id;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_ssl_server_name on;
+            proxy_ssl_name {{ nginx_edge_hostname }};
+            proxy_ssl_verify on;
+            proxy_ssl_trusted_certificate {{ nginx_edge_release_dir }}/upstream-ca.pem;
+            proxy_ssl_verify_depth 3;
+            proxy_connect_timeout 3s;
+            proxy_read_timeout 15s;
+            proxy_next_upstream error timeout http_502 http_503 http_504;
+            proxy_next_upstream_tries 2;
+            proxy_next_upstream_timeout 5s;
+        }
+    }
+}

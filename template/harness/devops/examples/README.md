@@ -1,0 +1,2 @@
+# Reference-only DevOps examples
+These are copied from the Python devops-demo starter and are NOT a runnable frontend pipeline. Adapt build/test/ports/health probes, image, labels, paths, namespace, toolchain, and approval gates to actual Next.js project. Do not copy blindly or deploy. GitLab script assumes the original Python demo. NGINX example under nginx/examples; Vault examples are fragments. Existing frontend package versions remain unchanged.

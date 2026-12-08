@@ -1,0 +1,15 @@
+# Codex frontend project defaults. No fixed model: use your global/account selection.
+model_reasoning_effort = "high"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+# Project instructions are in AGENTS.md; Skills in .agents/skills/.
+# OpenSpec and agent-browser are separate CLIs, not implicit MCP servers.
+[sandbox_workspace_write]
+network_access = false
+
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 4
+default_subagent_reasoning_effort = "medium"

@@ -1,0 +1,10 @@
+environment: stage
+replicas: 2
+image:
+  repository: registry.example.invalid/platform/devops-demo
+  tag: ""
+istio:
+  enabled: true
+  host: demo.stage.example.invalid
+  tlsCredentialName: demo-stage-tls
+  strictMtls: true

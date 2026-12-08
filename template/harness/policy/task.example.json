@@ -1,0 +1,27 @@
+{
+  "run_id": "feature-001",
+  "task_id": "dev-001",
+  "target_agent": "developer",
+  "objective": "Implement approved feature",
+  "specification_paths": [
+    "openspec/changes/example"
+  ],
+  "relevant_shared_skills": [],
+  "relevant_role_skills": [
+    "role-developer-implementation"
+  ],
+  "allowed_paths": [
+    "src"
+  ],
+  "constraints": {
+    "required_approvals": [
+      "implementation"
+    ]
+  },
+  "acceptance_criteria": [
+    "Approved behavior works"
+  ],
+  "required_checks": [
+    "typecheck"
+  ]
+}

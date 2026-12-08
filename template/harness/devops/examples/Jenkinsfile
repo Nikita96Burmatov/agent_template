@@ -1,0 +1,55 @@
+pipeline {
+    agent { label 'devops-isolated' }
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 25, unit: 'MINUTES')
+    }
+    environment {
+        COMPOSE_FILE = 'compose/compose.yaml'
+        APP_PORT = '0'
+        PYTHON = 'python3'
+    }
+    stages {
+        stage('Validate') {
+            steps {
+                sh 'make verify-local'
+                sh 'make terraform-init'
+                sh 'make validate-strict'
+            }
+        }
+        stage('Build and smoke test') {
+            steps {
+                script {
+                    def revision = sh(returnStdout: true, script: 'git rev-parse --short=12 HEAD').trim()
+                    def runId = sh(returnStdout: true, script: 'python3 -c "import uuid; print(uuid.uuid4().hex[:16])"').trim()
+                    env.APP_IMAGE = "devops-demo:ci-${revision}-${runId}"
+                    env.COMPOSE_PROJECT_NAME = "ci-harness-${runId}"
+                }
+                sh '''
+                    set -eu
+                    evidence=".harness/ci/$BUILD_NUMBER"
+                    mkdir -p "$evidence"
+                    docker build --pull --file docker/Dockerfile --tag "$APP_IMAGE" .
+                    docker image inspect --format '{{.Id}}' "$APP_IMAGE" > "$evidence/image-id.txt"
+                    git rev-parse HEAD > "$evidence/revision.txt"
+                    docker compose up -d --no-build --wait --wait-timeout 90 app nginx
+                    address=$(docker compose port nginx 8080)
+                    "$PYTHON" tests/smoke.py --port "${address##*:}"
+                '''
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: ".harness/ci/${env.BUILD_NUMBER}/*.txt", allowEmptyArchive: true, fingerprint: true
+        }
+        cleanup {
+            sh '''
+                if [ -n "${COMPOSE_PROJECT_NAME:-}" ]; then
+                    docker compose down --timeout 10
+                fi
+            '''
+        }
+    }
+}

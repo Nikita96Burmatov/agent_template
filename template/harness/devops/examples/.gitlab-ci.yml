@@ -1,0 +1,25 @@
+# Requires a dedicated, pre-provisioned shell runner with the tools in README.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == "true" && ($CI_COMMIT_BRANCH || $CI_COMMIT_TAG)'
+    - when: never
+stages: [validate, build]
+default:
+  tags: [devops-isolated]
+validate:
+  stage: validate
+  timeout: 25m
+  script:
+    - make verify-local
+    - make terraform-init
+    - make validate-strict
+build_smoke:
+  stage: build
+  timeout: 25m
+  needs: [validate]
+  script:
+    - bash gitlab/build-smoke.sh
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths: [ci-evidence/]

@@ -1,0 +1,149 @@
+---
+# Source: devops-demo/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: devops-demo
+  namespace: demo-stage
+data:
+  APP_ENV: "stage"
+---
+# Source: devops-demo/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: devops-demo
+  namespace: demo-stage
+  labels:
+    app.kubernetes.io/name: devops-demo
+    app.kubernetes.io/instance: devops-demo
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: devops-demo
+    app.kubernetes.io/instance: devops-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Source: devops-demo/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-demo
+  namespace: demo-stage
+  labels:
+    app.kubernetes.io/name: devops-demo
+    app.kubernetes.io/instance: devops-demo
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 180
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: devops-demo
+      app.kubernetes.io/instance: devops-demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: devops-demo
+        app.kubernetes.io/instance: devops-demo
+      annotations:
+        checksum/config: 8e9eef9dcc640127ee8852bb2fd8d46580b7796118253cbffc864420e3a6bada
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "registry.example.invalid/platform/devops-demo@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: devops-demo
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          resources:
+            limits:
+              cpu: 250m
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 32Mi
+---
+# Source: devops-demo/templates/istio.yaml
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: devops-demo
+  namespace: demo-stage
+spec:
+  host: "devops-demo.demo-stage.svc.cluster.local"
+  trafficPolicy:
+    tls: {mode: ISTIO_MUTUAL}
+---
+# Source: devops-demo/templates/istio.yaml
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: devops-demo
+  namespace: demo-stage
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: "demo-stage-tls"
+      hosts: ["./demo.stage.example.invalid"]
+---
+# Source: devops-demo/templates/istio.yaml
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: devops-demo
+  namespace: demo-stage
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: devops-demo
+      app.kubernetes.io/instance: devops-demo
+  mtls:
+    mode: STRICT
+---
+# Source: devops-demo/templates/istio.yaml
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: devops-demo
+  namespace: demo-stage
+spec:
+  hosts: ["demo.stage.example.invalid"]
+  gateways: ["devops-demo"]
+  http:
+    - timeout: 15s
+      route:
+        - destination:
+            host: "devops-demo.demo-stage.svc.cluster.local"
+            port: {number: 80}

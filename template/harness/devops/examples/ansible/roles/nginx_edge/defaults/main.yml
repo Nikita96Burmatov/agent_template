@@ -1,0 +1,16 @@
+---
+nginx_edge_apply_approved: false
+nginx_edge_dedicated: false
+nginx_edge_mode: active-active
+nginx_edge_hostname: app.example.invalid
+nginx_edge_upstreams: []
+nginx_edge_tls_release: example-001
+nginx_edge_tls_fullchain_src: /secure/operator/fullchain.pem
+nginx_edge_tls_key_src: /secure/operator/privkey.pem
+nginx_edge_upstream_ca_src: /secure/operator/upstream-ca.pem
+nginx_edge_tls_min_valid_seconds: 86400
+nginx_edge_packages:
+  - nginx
+  - openssl
+nginx_edge_worker_user: www-data
+nginx_edge_release_dir: "/etc/nginx/tls/releases/{{ nginx_edge_tls_release }}"
